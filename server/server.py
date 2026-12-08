@@ -23,6 +23,7 @@ from utils.config import Config, clear_saved_credential
 from utils.glossary_upload import temporary_glossary, validate_glossary_csv
 from utils.config_migration import prepare_config_files
 from utils.cropper import Cropper
+from utils.type3_fix import fix_flipped_type3
 import traceback
 import argparse
 import sys  # 用于退出脚本
@@ -1423,6 +1424,11 @@ class PDFTranslator:
         return existing
 
     def translate_pdf_next(self, input_path, config, task_id=None):
+        try:  # BabelDOC renders y-flipped Type3 formula fonts upside down
+            if fix_flipped_type3(input_path):
+                print("🔧 [Zotero PDF2zh Server] 已修正上下翻转的 Type3 字体")
+        except Exception as e:
+            print(f"⚠️ [Zotero PDF2zh Server] Type3 字体修正失败, 跳过: {e}")
         with config.runtime_config_file(config_path[pdf2zh_next]) as runtime_config:
             with temporary_glossary(getattr(config, 'glossary_csv', None)) as glossary_path:
                 return self._translate_pdf_next(input_path, config, task_id, glossary_path, runtime_config)
